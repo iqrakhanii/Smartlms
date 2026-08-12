@@ -21,17 +21,13 @@ import {
   Lightbulb,
   ExternalLink,
   PlayCircle,
+  Award,
 } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
 
 /* =========================================================
    YOUTUBE VIDEO ID HELPER
-   Accepts:
-   ABC123XYZ
-   https://www.youtube.com/watch?v=ABC123XYZ
-   https://youtu.be/ABC123XYZ
-   https://www.youtube.com/embed/ABC123XYZ
 ========================================================= */
 
 function getYoutubeVideoId(value) {
@@ -316,8 +312,7 @@ export default function LearnPage() {
 
   useEffect(() => {
     if (
-      authStatus !==
-        "authenticated" ||
+      authStatus !== "authenticated" ||
       !courseId ||
       !user ||
       currentCourseVideos.length === 0
@@ -459,6 +454,25 @@ export default function LearnPage() {
               )
             );
           }
+
+          /* -----------------------------------------------
+             CERTIFICATE KEY
+             
+             IMPORTANT:
+             If progress is already 100%, make sure the
+             certificate knows which course was completed.
+          ------------------------------------------------ */
+
+          if (
+            savedPercentage >= 100 ||
+            supabaseCompletedLessons.length ===
+              currentCourseVideos.length
+          ) {
+            localStorage.setItem(
+              "smartlms_certificate_course",
+              courseId
+            );
+          }
         } catch (error) {
           console.error(
             "PROGRESS LOAD ERROR:",
@@ -481,8 +495,7 @@ export default function LearnPage() {
 
   useEffect(() => {
     if (
-      authStatus !==
-        "authenticated" ||
+      authStatus !== "authenticated" ||
       !courseId ||
       !user
     ) {
@@ -603,15 +616,72 @@ export default function LearnPage() {
           (a, b) => a - b
         );
 
+      /* Update UI immediately */
       setCompletedLessons(
         newCompletedLessons
       );
 
-      await saveProgressToSupabase(
-        newCompletedLessons
-      );
+      /* Save to Supabase */
+      const saved =
+        await saveProgressToSupabase(
+          newCompletedLessons
+        );
 
-      /* Move to next lesson */
+      if (!saved) {
+        return;
+      }
+
+      /* =====================================================
+         CHECK IF ENTIRE COURSE IS COMPLETED
+      ===================================================== */
+
+      const courseFinished =
+        currentCourseVideos.length > 0 &&
+        newCompletedLessons.length ===
+          currentCourseVideos.length;
+
+      if (courseFinished) {
+        /* -----------------------------------------------
+           SAVE COURSE FOR CERTIFICATE
+        ------------------------------------------------ */
+
+        localStorage.setItem(
+          "smartlms_certificate_course",
+          courseId
+        );
+
+        /* Also save user information locally */
+        if (user) {
+          const fullName =
+            user.user_metadata?.full_name ||
+            user.user_metadata?.name ||
+            "Student";
+
+          const studentId =
+            user.user_metadata?.student_id ||
+            "N/A";
+
+          localStorage.setItem(
+            "smartlms_student_name",
+            fullName
+          );
+
+          localStorage.setItem(
+            "smartlms_student_id",
+            studentId
+          );
+        }
+
+        /*
+         * Stay on this page so the user can see
+         * "Course Completed" and "View Certificate".
+         */
+        return;
+      }
+
+      /* =====================================================
+         MOVE TO NEXT LESSON
+      ===================================================== */
 
       if (
         currentLessonIndex !== -1 &&
@@ -689,10 +759,8 @@ export default function LearnPage() {
   ========================================================= */
 
   if (
-    authStatus ===
-      "checking" ||
-    authStatus ===
-      "unauthenticated"
+    authStatus === "checking" ||
+    authStatus === "unauthenticated"
   ) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#f7f5ff]">
@@ -772,9 +840,7 @@ export default function LearnPage() {
   return (
     <main className="min-h-screen bg-[#f7f5ff]">
 
-      {/* =====================================================
-          HEADER
-      ===================================================== */}
+      {/* HEADER */}
 
       <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur">
 
@@ -830,12 +896,14 @@ export default function LearnPage() {
             <div className="mt-1 flex items-center justify-end gap-3">
 
               <div className="hidden h-2 w-24 overflow-hidden rounded-full bg-slate-100 sm:block">
+
                 <div
                   className="h-full rounded-full bg-[#5b3df5] transition-all duration-500"
                   style={{
                     width: `${progress}%`,
                   }}
                 />
+
               </div>
 
               <p className="font-black text-[#5b3df5]">
@@ -850,9 +918,7 @@ export default function LearnPage() {
 
       </header>
 
-      {/* =====================================================
-          MOBILE OVERLAY
-      ===================================================== */}
+      {/* MOBILE OVERLAY */}
 
       {sidebarOpen && (
         <div
@@ -865,9 +931,7 @@ export default function LearnPage() {
 
       <div className="mx-auto flex max-w-[1500px]">
 
-        {/* ===================================================
-            SIDEBAR
-        =================================================== */}
+        {/* SIDEBAR */}
 
         <aside
           className={`fixed left-0 top-[76px] z-50 h-[calc(100vh-76px)] w-80 overflow-y-auto border-r border-slate-200 bg-white transition-transform duration-300 lg:sticky lg:top-[76px] lg:z-0 lg:block lg:h-[calc(100vh-76px)] lg:w-80 lg:translate-x-0 ${
@@ -1068,9 +1132,7 @@ export default function LearnPage() {
 
         </aside>
 
-        {/* ===================================================
-            MAIN CONTENT
-        =================================================== */}
+        {/* MAIN CONTENT */}
 
         <section className="min-w-0 flex-1 p-5 lg:p-8">
 
@@ -1081,6 +1143,7 @@ export default function LearnPage() {
             <div className="mb-6">
 
               <div className="flex items-center gap-2 text-sm font-semibold text-[#5b3df5]">
+
                 <span>
                   Learning
                 </span>
@@ -1094,6 +1157,7 @@ export default function LearnPage() {
                     formattedCourseName
                   }
                 </span>
+
               </div>
 
               <h2 className="mt-3 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
@@ -1114,9 +1178,7 @@ export default function LearnPage() {
 
             </div>
 
-            {/* =================================================
-                VIDEO PLAYER
-            ================================================= */}
+            {/* VIDEO PLAYER */}
 
             <div className="overflow-hidden rounded-3xl border border-slate-200 bg-black shadow-2xl">
 
@@ -1140,10 +1202,12 @@ export default function LearnPage() {
                     <div>
 
                       <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10">
+
                         <PlayCircle
                           size={34}
                           className="text-slate-400"
                         />
+
                       </div>
 
                       <p className="mt-5 text-lg font-bold">
@@ -1165,9 +1229,7 @@ export default function LearnPage() {
 
             </div>
 
-            {/* =================================================
-                VIDEO OPEN BUTTON
-            ================================================= */}
+            {/* OPEN YOUTUBE */}
 
             {currentYoutubeId && (
               <div className="mt-3 flex justify-end">
@@ -1187,9 +1249,7 @@ export default function LearnPage() {
               </div>
             )}
 
-            {/* =================================================
-                LESSON INFORMATION
-            ================================================= */}
+            {/* LESSON INFORMATION */}
 
             <div className="mt-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
 
@@ -1244,9 +1304,11 @@ export default function LearnPage() {
                     <div className="flex items-center gap-2">
 
                       <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-500">
+
                         <Lightbulb
                           size={19}
                         />
+
                       </div>
 
                       <h3 className="font-black text-slate-900">
@@ -1301,9 +1363,7 @@ export default function LearnPage() {
                 </div>
               )}
 
-              {/* =================================================
-                  ACTION BUTTONS
-              ================================================= */}
+              {/* ACTION BUTTONS */}
 
               <div className="mt-7 flex flex-col gap-4 border-t border-slate-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
 
@@ -1387,15 +1447,17 @@ export default function LearnPage() {
             {isCourseCompleted && (
               <div className="mt-6 rounded-3xl border border-emerald-200 bg-emerald-50 p-6">
 
-                <div className="flex items-start gap-4">
+                <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
 
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
+
                     <Trophy
                       size={24}
                     />
+
                   </div>
 
-                  <div>
+                  <div className="flex-1">
 
                     <h3 className="text-lg font-black text-emerald-800">
                       Course Completed 🎉
@@ -1409,11 +1471,16 @@ export default function LearnPage() {
                       course.
                     </p>
 
+                    {/* CERTIFICATE BUTTON */}
+
                     <Link
-                      href="/dashboard"
-                      className="mt-4 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-700"
+                      href="/certificate"
+                      className="mt-5 inline-flex items-center gap-2 rounded-xl bg-purple-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-purple-200 transition hover:bg-purple-700"
                     >
-                      Back to Dashboard
+                      <Award
+                        size={18}
+                      />
+                      View Certificate
                       <ArrowRight
                         size={17}
                       />

@@ -70,7 +70,7 @@ const courses = [
 ];
 
 /* =========================================================
-   COURSE ID HELPER
+   COURSE ID
 ========================================================= */
 
 const getCourseId = (courseName) => {
@@ -95,11 +95,7 @@ export default function Dashboard() {
   const [authChecked, setAuthChecked] = useState(false);
 
   /* =======================================================
-     CHECK SMARTLMS LOGIN
-     
-     IMPORTANT:
-     Dashboard uses the SmartLMS login flag.
-     It does NOT automatically trust an old Supabase session.
+     CHECK LOGIN
   ======================================================= */
 
   useEffect(() => {
@@ -128,13 +124,11 @@ export default function Dashboard() {
   }, [router]);
 
   /* =======================================================
-     LOAD PROGRESS
+     LOAD COURSE PROGRESS
   ======================================================= */
 
   useEffect(() => {
-    if (!authChecked) {
-      return;
-    }
+    if (!authChecked) return;
 
     const loadProgress = () => {
       const progressData = {};
@@ -143,9 +137,11 @@ export default function Dashboard() {
       courses.forEach((course) => {
         const courseId = getCourseId(course.name);
 
-        const savedProgress = localStorage.getItem(
-          `smartlms_progress_${courseId}`
-        );
+        const storageKey =
+          `smartlms_progress_${courseId}`;
+
+        const savedProgress =
+          localStorage.getItem(storageKey);
 
         let completedLessons = [];
 
@@ -153,8 +149,32 @@ export default function Dashboard() {
           try {
             const parsed = JSON.parse(savedProgress);
 
+            /*
+             * SUPPORT ARRAY FORMAT
+             *
+             * Example:
+             * [1, 2, 3, 4, 5]
+             */
             if (Array.isArray(parsed)) {
               completedLessons = parsed;
+            }
+
+            /*
+             * ALSO SUPPORT OBJECT FORMAT
+             *
+             * Example:
+             * {
+             *   completedLessons: [1,2,3,4,5]
+             * }
+             */
+            else if (
+              parsed &&
+              Array.isArray(
+                parsed.completedLessons
+              )
+            ) {
+              completedLessons =
+                parsed.completedLessons;
             }
           } catch (error) {
             console.error(
@@ -164,13 +184,34 @@ export default function Dashboard() {
           }
         }
 
+        /*
+         * Remove duplicate lesson IDs.
+         */
+        completedLessons = [
+          ...new Set(completedLessons),
+        ];
+
+        /*
+         * Make sure lesson IDs are numbers.
+         */
+        completedLessons =
+          completedLessons
+            .map((lesson) => Number(lesson))
+            .filter(
+              (lesson) =>
+                Number.isInteger(lesson) &&
+                lesson >= 1 &&
+                lesson <= course.totalLessons
+            );
+
         const completedCount =
           completedLessons.length;
 
         const progress = Math.min(
           100,
           Math.round(
-            (completedCount / course.totalLessons) *
+            (completedCount /
+              course.totalLessons) *
               100
           )
         );
@@ -193,15 +234,32 @@ export default function Dashboard() {
       setCompletedCourses(finishedCourses);
     };
 
+    /*
+     * Load immediately.
+     */
     loadProgress();
 
+    /*
+     * Listen for updates from Learn page.
+     */
     window.addEventListener(
       "smartlms_progress_updated",
       loadProgress
     );
 
+    /*
+     * Reload when returning to dashboard.
+     */
     window.addEventListener(
       "focus",
+      loadProgress
+    );
+
+    /*
+     * Reload when browser storage changes.
+     */
+    window.addEventListener(
+      "storage",
       loadProgress
     );
 
@@ -213,6 +271,11 @@ export default function Dashboard() {
 
       window.removeEventListener(
         "focus",
+        loadProgress
+      );
+
+      window.removeEventListener(
+        "storage",
         loadProgress
       );
     };
@@ -229,7 +292,6 @@ export default function Dashboard() {
       await supabase.auth.signOut({
         scope: "local",
       });
-
     } catch (error) {
       console.error(
         "SUPABASE LOGOUT ERROR:",
@@ -237,7 +299,6 @@ export default function Dashboard() {
       );
     }
 
-    // Remove SmartLMS login state
     localStorage.removeItem(
       "smartlms_logged_in"
     );
@@ -254,12 +315,11 @@ export default function Dashboard() {
       "smartlms_student_email"
     );
 
-    // Go to login page
     router.replace("/login");
   };
 
   /* =======================================================
-     OPEN CERTIFICATE
+     CERTIFICATE
   ======================================================= */
 
   const openCertificate = (courseId) => {
@@ -339,8 +399,6 @@ export default function Dashboard() {
       value: enrolledCount,
       change: "Your learning courses",
       icon: BookOpen,
-      iconBg: "bg-purple-50",
-      iconColor: "text-purple-600",
     },
     {
       title: "Completed",
@@ -352,16 +410,12 @@ export default function Dashboard() {
               completedCount > 1 ? "s" : ""
             } completed`,
       icon: CheckCircle,
-      iconBg: "bg-purple-50",
-      iconColor: "text-purple-600",
     },
     {
       title: "Average Progress",
       value: `${averageProgress}%`,
       change: "Across all courses",
       icon: BarChart3,
-      iconBg: "bg-purple-50",
-      iconColor: "text-purple-600",
     },
     {
       title: "Certificates",
@@ -371,8 +425,6 @@ export default function Dashboard() {
           ? "No certificates yet"
           : "Certificates earned",
       icon: Trophy,
-      iconBg: "bg-purple-50",
-      iconColor: "text-purple-600",
     },
   ];
 
@@ -385,20 +437,17 @@ export default function Dashboard() {
 
       <div className="flex min-h-screen">
 
-        {/* =================================================
-            SIDEBAR
-        ================================================== */}
+        {/* SIDEBAR */}
 
         <aside className="hidden w-64 flex-col bg-[#0b0b0f] text-white lg:flex">
 
           <div className="flex h-20 items-center border-b border-white/10 px-6">
 
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-600 shadow-lg shadow-purple-900/30">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-600">
               <BookOpen size={22} />
             </div>
 
             <div className="ml-3">
-
               <h2 className="font-bold">
                 SmartLMS
               </h2>
@@ -406,7 +455,6 @@ export default function Dashboard() {
               <p className="text-xs text-slate-400">
                 Learning Platform
               </p>
-
             </div>
 
           </div>
@@ -419,7 +467,7 @@ export default function Dashboard() {
 
             <a
               href="/dashboard"
-              className="flex items-center gap-3 rounded-xl bg-purple-600 px-4 py-3 font-medium shadow-lg shadow-purple-900/20"
+              className="flex items-center gap-3 rounded-xl bg-purple-600 px-4 py-3 font-medium"
             >
               <LayoutDashboard size={19} />
               Dashboard
@@ -459,9 +507,7 @@ export default function Dashboard() {
               type="button"
               onClick={() => {
                 document
-                  .getElementById(
-                    "certificates"
-                  )
+                  .getElementById("certificates")
                   ?.scrollIntoView({
                     behavior: "smooth",
                   });
@@ -508,9 +554,7 @@ export default function Dashboard() {
 
         </aside>
 
-        {/* =================================================
-            MAIN
-        ================================================== */}
+        {/* MAIN */}
 
         <div className="flex-1">
 
@@ -519,7 +563,6 @@ export default function Dashboard() {
           <header className="flex h-20 items-center justify-between border-b border-slate-200 bg-white px-6 lg:px-10">
 
             <div>
-
               <p className="text-sm text-slate-500">
                 Learning Overview
               </p>
@@ -527,7 +570,6 @@ export default function Dashboard() {
               <h1 className="text-xl font-bold text-slate-900">
                 Student Dashboard
               </h1>
-
             </div>
 
             <div className="flex items-center gap-4">
@@ -626,9 +668,7 @@ export default function Dashboard() {
 
                     <div className="flex items-start justify-between">
 
-                      <div
-                        className={`flex h-12 w-12 items-center justify-center rounded-xl ${stat.iconBg} ${stat.iconColor}`}
-                      >
+                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
                         <Icon size={24} />
                       </div>
 
@@ -796,7 +836,7 @@ export default function Dashboard() {
 
                           </div>
 
-                          {/* BOTTOM */}
+                          {/* BUTTON */}
 
                           <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
@@ -897,9 +937,8 @@ export default function Dashboard() {
                       </p>
 
                       <p className="mt-1 text-sm text-slate-500">
-                        Complete all lessons in a
-                        course to earn your first
-                        certificate.
+                        Complete all lessons in a course
+                        to earn your first certificate.
                       </p>
 
                     </div>
@@ -937,9 +976,7 @@ export default function Dashboard() {
 
                                 <p className="text-sm font-semibold text-slate-800">
                                   Earned{" "}
-                                  {
-                                    completedCourse.name
-                                  }{" "}
+                                  {completedCourse.name}{" "}
                                   Certificate
                                 </p>
 
