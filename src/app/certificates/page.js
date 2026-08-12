@@ -35,6 +35,7 @@ export default function CertificatePage() {
       try {
         const supabase = createClient();
 
+        // Get currently logged-in Supabase user
         const {
           data: { user },
           error: userError,
@@ -44,6 +45,10 @@ export default function CertificatePage() {
           window.location.href = "/login";
           return;
         }
+
+        // -----------------------------------------
+        // COURSE
+        // -----------------------------------------
 
         const savedCourseId = localStorage.getItem(
           "smartlms_certificate_course"
@@ -56,24 +61,58 @@ export default function CertificatePage() {
 
         setCourseId(savedCourseId);
 
-        setCourseName(
+        const formattedCourseName =
           courseNames[savedCourseId] ||
-            savedCourseId
-              .replaceAll("-", " ")
-              .replace(/\b\w/g, (letter) =>
-                letter.toUpperCase()
-              )
-        );
+          savedCourseId
+            .replaceAll("-", " ")
+            .replace(/\b\w/g, (letter) =>
+              letter.toUpperCase()
+            );
 
-        const fullName =
-          user.user_metadata?.full_name || "Student";
+        setCourseName(formattedCourseName);
 
-        setStudentName(fullName);
+        // -----------------------------------------
+        // STUDENT NAME
+        // -----------------------------------------
 
-        const savedStudentId =
-          user.user_metadata?.student_id;
+        const supabaseName =
+          user.user_metadata?.full_name ||
+          user.user_metadata?.name ||
+          "";
 
-        setStudentId(savedStudentId || "N/A");
+        const localStorageName =
+          localStorage.getItem("smartlms_student_name") ||
+          "";
+
+        const finalStudentName =
+          supabaseName ||
+          localStorageName ||
+          "Student";
+
+        setStudentName(finalStudentName);
+
+        // -----------------------------------------
+        // STUDENT ID
+        // -----------------------------------------
+
+        const supabaseStudentId =
+          user.user_metadata?.student_id ||
+          "";
+
+        const localStorageStudentId =
+          localStorage.getItem("smartlms_student_id") ||
+          "";
+
+        const finalStudentId =
+          supabaseStudentId ||
+          localStorageStudentId ||
+          "N/A";
+
+        setStudentId(finalStudentId);
+
+        // -----------------------------------------
+        // DONE
+        // -----------------------------------------
 
         setMounted(true);
 
@@ -93,9 +132,7 @@ export default function CertificatePage() {
   if (!mounted) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#f8f7fc]">
-
         <div className="text-center">
-
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-600 text-white shadow-lg shadow-purple-200">
             <Award size={28} />
           </div>
@@ -103,9 +140,7 @@ export default function CertificatePage() {
           <p className="mt-4 font-semibold text-slate-700">
             Loading certificate...
           </p>
-
         </div>
-
       </main>
     );
   }
@@ -143,6 +178,8 @@ export default function CertificatePage() {
 
         <div className="relative overflow-hidden rounded-3xl border-8 border-purple-100 bg-white p-8 shadow-2xl md:p-14">
 
+          {/* DECORATION */}
+
           <div className="absolute -left-24 -top-24 h-64 w-64 rounded-full bg-purple-100/60" />
 
           <div className="absolute -bottom-24 -right-24 h-64 w-64 rounded-full bg-purple-100/60" />
@@ -159,6 +196,8 @@ export default function CertificatePage() {
               SmartLMS
             </p>
 
+            {/* TITLE */}
+
             <h1 className="mt-5 text-4xl font-extrabold text-slate-900 md:text-5xl">
               Certificate of Completion
             </h1>
@@ -169,9 +208,13 @@ export default function CertificatePage() {
               This certificate is proudly presented to
             </p>
 
+            {/* STUDENT NAME */}
+
             <h2 className="mt-4 text-4xl font-bold text-slate-900 md:text-5xl">
               {studentName}
             </h2>
+
+            {/* STUDENT ID */}
 
             <p className="mt-3 text-sm font-semibold text-purple-600">
               Student ID: {studentId}
