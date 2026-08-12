@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import {
   BookOpen,
@@ -16,6 +17,8 @@ import {
   LayoutDashboard,
   LogOut,
 } from "lucide-react";
+
+import { createClient } from "@/lib/supabase/client";
 
 /* =========================================================
    COURSE DATA
@@ -82,23 +85,56 @@ const getCourseId = (courseName) => {
 ========================================================= */
 
 export default function Dashboard() {
+  const router = useRouter();
+
   const [courseProgress, setCourseProgress] = useState({});
   const [completedCourses, setCompletedCourses] = useState([]);
-  const [mounted, setMounted] = useState(false);
+
+  const [userName, setUserName] = useState("Student");
+  const [userEmail, setUserEmail] = useState("");
+  const [authChecked, setAuthChecked] = useState(false);
+
+  /* =======================================================
+     CHECK SMARTLMS LOGIN
+     
+     IMPORTANT:
+     Dashboard uses the SmartLMS login flag.
+     It does NOT automatically trust an old Supabase session.
+  ======================================================= */
+
+  useEffect(() => {
+    const checkLogin = () => {
+      const loggedIn =
+        localStorage.getItem("smartlms_logged_in");
+
+      if (loggedIn !== "true") {
+        router.replace("/login");
+        return;
+      }
+
+      const savedName =
+        localStorage.getItem("smartlms_student_name");
+
+      const savedEmail =
+        localStorage.getItem("smartlms_student_email");
+
+      setUserName(savedName || "Student");
+      setUserEmail(savedEmail || "");
+
+      setAuthChecked(true);
+    };
+
+    checkLogin();
+  }, [router]);
 
   /* =======================================================
      LOAD PROGRESS
   ======================================================= */
 
   useEffect(() => {
-    const loggedIn = localStorage.getItem("smartlms_logged_in");
-
-    if (loggedIn !== "true") {
-      window.location.href = "/login";
+    if (!authChecked) {
       return;
     }
-
-    setMounted(true);
 
     const loadProgress = () => {
       const progressData = {};
@@ -121,15 +157,22 @@ export default function Dashboard() {
               completedLessons = parsed;
             }
           } catch (error) {
-            console.error("PROGRESS LOAD ERROR:", error);
+            console.error(
+              "PROGRESS LOAD ERROR:",
+              error
+            );
           }
         }
 
-        const completedCount = completedLessons.length;
+        const completedCount =
+          completedLessons.length;
 
         const progress = Math.min(
           100,
-          Math.round((completedCount / course.totalLessons) * 100)
+          Math.round(
+            (completedCount / course.totalLessons) *
+              100
+          )
         );
 
         progressData[courseId] = {
@@ -138,7 +181,10 @@ export default function Dashboard() {
           progress,
         };
 
-        if (completedCount >= course.totalLessons) {
+        if (
+          completedCount >=
+          course.totalLessons
+        ) {
           finishedCourses.push(courseId);
         }
       });
@@ -154,7 +200,10 @@ export default function Dashboard() {
       loadProgress
     );
 
-    window.addEventListener("focus", loadProgress);
+    window.addEventListener(
+      "focus",
+      loadProgress
+    );
 
     return () => {
       window.removeEventListener(
@@ -162,18 +211,51 @@ export default function Dashboard() {
         loadProgress
       );
 
-      window.removeEventListener("focus", loadProgress);
+      window.removeEventListener(
+        "focus",
+        loadProgress
+      );
     };
-  }, []);
+  }, [authChecked]);
 
   /* =======================================================
      LOGOUT
   ======================================================= */
 
-  const handleLogout = () => {
-    localStorage.removeItem("smartlms_logged_in");
+  const handleLogout = async () => {
+    try {
+      const supabase = createClient();
 
-    window.location.href = "/login";
+      await supabase.auth.signOut({
+        scope: "local",
+      });
+
+    } catch (error) {
+      console.error(
+        "SUPABASE LOGOUT ERROR:",
+        error
+      );
+    }
+
+    // Remove SmartLMS login state
+    localStorage.removeItem(
+      "smartlms_logged_in"
+    );
+
+    localStorage.removeItem(
+      "smartlms_student_name"
+    );
+
+    localStorage.removeItem(
+      "smartlms_student_id"
+    );
+
+    localStorage.removeItem(
+      "smartlms_student_email"
+    );
+
+    // Go to login page
+    router.replace("/login");
   };
 
   /* =======================================================
@@ -186,28 +268,37 @@ export default function Dashboard() {
       courseId
     );
 
-    window.location.href = "/certificates";
+    router.push("/certificates");
   };
 
   /* =======================================================
      LOADING
   ======================================================= */
 
-  if (!mounted) {
+  if (!authChecked) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#f7f5ff]">
         <div className="text-center">
+
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-600 text-white shadow-lg shadow-purple-200">
             <BookOpen size={26} />
           </div>
 
           <p className="mt-4 text-sm font-semibold text-slate-700">
-            Loading dashboard...
+            Checking your account...
           </p>
+
         </div>
       </main>
     );
   }
+
+  /* =======================================================
+     USER
+  ======================================================= */
+
+  const userInitial =
+    userName.charAt(0).toUpperCase();
 
   /* =======================================================
      STATISTICS
@@ -215,22 +306,31 @@ export default function Dashboard() {
 
   const enrolledCount = courses.length;
 
-  const completedCount = completedCourses.length;
+  const completedCount =
+    completedCourses.length;
 
-  const certificateCount = completedCourses.length;
+  const certificateCount =
+    completedCourses.length;
 
-  const totalProgress = courses.reduce((total, course) => {
-    const courseId = getCourseId(course.name);
+  const totalProgress = courses.reduce(
+    (total, course) => {
+      const courseId =
+        getCourseId(course.name);
 
-    return (
-      total +
-      (courseProgress[courseId]?.progress || 0)
-    );
-  }, 0);
+      return (
+        total +
+        (courseProgress[courseId]?.progress ||
+          0)
+      );
+    },
+    0
+  );
 
   const averageProgress =
     courses.length > 0
-      ? Math.round(totalProgress / courses.length)
+      ? Math.round(
+          totalProgress / courses.length
+        )
       : 0;
 
   const stats = [
@@ -282,6 +382,7 @@ export default function Dashboard() {
 
   return (
     <main className="min-h-screen bg-[#f7f5ff]">
+
       <div className="flex min-h-screen">
 
         {/* =================================================
@@ -297,6 +398,7 @@ export default function Dashboard() {
             </div>
 
             <div className="ml-3">
+
               <h2 className="font-bold">
                 SmartLMS
               </h2>
@@ -304,6 +406,7 @@ export default function Dashboard() {
               <p className="text-xs text-slate-400">
                 Learning Platform
               </p>
+
             </div>
 
           </div>
@@ -356,7 +459,9 @@ export default function Dashboard() {
               type="button"
               onClick={() => {
                 document
-                  .getElementById("certificates")
+                  .getElementById(
+                    "certificates"
+                  )
                   ?.scrollIntoView({
                     behavior: "smooth",
                   });
@@ -374,17 +479,19 @@ export default function Dashboard() {
             <div className="flex items-center gap-3">
 
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-purple-600 font-bold">
-                S
+                {userInitial}
               </div>
 
-              <div className="flex-1">
-                <p className="text-sm font-semibold">
-                  Student
+              <div className="min-w-0 flex-1">
+
+                <p className="truncate text-sm font-semibold">
+                  {userName}
                 </p>
 
-                <p className="text-xs text-slate-400">
-                  Student Account
+                <p className="truncate text-xs text-slate-400">
+                  {userEmail || "Student Account"}
                 </p>
+
               </div>
 
             </div>
@@ -412,6 +519,7 @@ export default function Dashboard() {
           <header className="flex h-20 items-center justify-between border-b border-slate-200 bg-white px-6 lg:px-10">
 
             <div>
+
               <p className="text-sm text-slate-500">
                 Learning Overview
               </p>
@@ -419,6 +527,7 @@ export default function Dashboard() {
               <h1 className="text-xl font-bold text-slate-900">
                 Student Dashboard
               </h1>
+
             </div>
 
             <div className="flex items-center gap-4">
@@ -448,7 +557,7 @@ export default function Dashboard() {
               </button>
 
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-purple-100 font-bold text-purple-700">
-                S
+                {userInitial}
               </div>
 
               <button
@@ -473,7 +582,7 @@ export default function Dashboard() {
               <div className="relative z-10 max-w-2xl">
 
                 <p className="font-medium text-purple-300">
-                  Good morning, Student 👋
+                  Good morning, {userName} 👋
                 </p>
 
                 <h2 className="mt-2 text-3xl font-bold">
@@ -582,7 +691,8 @@ export default function Dashboard() {
 
                 {courses.map((course) => {
 
-                  const courseId = getCourseId(course.name);
+                  const courseId =
+                    getCourseId(course.name);
 
                   const data =
                     courseProgress[courseId] || {
@@ -591,7 +701,8 @@ export default function Dashboard() {
                     };
 
                   const isCompleted =
-                    data.completedCount >= course.totalLessons;
+                    data.completedCount >=
+                    course.totalLessons;
 
                   return (
                     <div
@@ -797,55 +908,63 @@ export default function Dashboard() {
 
                     <div className="space-y-5">
 
-                      {completedCourses.map((courseId) => {
+                      {completedCourses.map(
+                        (courseId) => {
 
-                        const completedCourse =
-                          courses.find(
-                            (course) =>
-                              getCourseId(course.name) === courseId
-                          );
+                          const completedCourse =
+                            courses.find(
+                              (course) =>
+                                getCourseId(
+                                  course.name
+                                ) === courseId
+                            );
 
-                        if (!completedCourse) {
-                          return null;
-                        }
+                          if (!completedCourse) {
+                            return null;
+                          }
 
-                        return (
-                          <div
-                            key={courseId}
-                            className="flex items-center gap-4"
-                          >
-
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
-                              <Award size={19} />
-                            </div>
-
-                            <div className="flex-1">
-
-                              <p className="text-sm font-semibold text-slate-800">
-                                Earned{" "}
-                                {completedCourse.name}{" "}
-                                Certificate
-                              </p>
-
-                              <p className="mt-1 text-xs text-slate-400">
-                                Course completed
-                              </p>
-
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() =>
-                                openCertificate(courseId)
-                              }
-                              className="rounded-lg px-3 py-2 text-xs font-semibold text-purple-600 hover:bg-purple-50"
+                          return (
+                            <div
+                              key={courseId}
+                              className="flex items-center gap-4"
                             >
-                              View
-                            </button>
 
-                          </div>
-                        );
-                      })}
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
+                                <Award size={19} />
+                              </div>
+
+                              <div className="flex-1">
+
+                                <p className="text-sm font-semibold text-slate-800">
+                                  Earned{" "}
+                                  {
+                                    completedCourse.name
+                                  }{" "}
+                                  Certificate
+                                </p>
+
+                                <p className="mt-1 text-xs text-slate-400">
+                                  Course completed
+                                </p>
+
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openCertificate(
+                                    courseId
+                                  )
+                                }
+                                className="rounded-lg px-3 py-2 text-xs font-semibold text-purple-600 hover:bg-purple-50"
+                              >
+                                View
+                              </button>
+
+                            </div>
+                          );
+                        }
+                      )}
 
                     </div>
 
@@ -871,11 +990,15 @@ export default function Dashboard() {
                 </p>
 
                 <h2 className="mt-2 text-2xl font-bold">
+
                   {certificateCount}{" "}
+
                   {certificateCount === 1
                     ? "Certificate"
                     : "Certificates"}{" "}
+
                   Earned
+
                 </h2>
 
                 <p className="mt-3 text-sm leading-6 text-slate-400">
@@ -883,9 +1006,13 @@ export default function Dashboard() {
                   {certificateCount === 0
                     ? "Complete all lessons of a course to earn your first course certificate."
                     : `You have successfully completed ${certificateCount} course${
-                        certificateCount > 1 ? "s" : ""
+                        certificateCount > 1
+                          ? "s"
+                          : ""
                       } and earned ${certificateCount} certificate${
-                        certificateCount > 1 ? "s" : ""
+                        certificateCount > 1
+                          ? "s"
+                          : ""
                       }.`}
 
                 </p>
@@ -894,37 +1021,47 @@ export default function Dashboard() {
 
                   <div className="mt-6 space-y-2">
 
-                    {completedCourses.map((courseId) => {
+                    {completedCourses.map(
+                      (courseId) => {
 
-                      const course = courses.find(
-                        (item) =>
-                          getCourseId(item.name) === courseId
-                      );
+                        const course =
+                          courses.find(
+                            (item) =>
+                              getCourseId(
+                                item.name
+                              ) === courseId
+                          );
 
-                      if (!course) {
-                        return null;
+                        if (!course) {
+                          return null;
+                        }
+
+                        return (
+                          <button
+                            key={courseId}
+                            type="button"
+                            onClick={() =>
+                              openCertificate(
+                                courseId
+                              )
+                            }
+                            className="flex w-full items-center justify-between rounded-xl bg-white/10 px-4 py-3 text-sm font-semibold transition hover:bg-purple-600/30"
+                          >
+
+                            <span className="flex items-center gap-2">
+
+                              <Award size={17} />
+
+                              {course.name}
+
+                            </span>
+
+                            <ArrowRight size={16} />
+
+                          </button>
+                        );
                       }
-
-                      return (
-                        <button
-                          key={courseId}
-                          type="button"
-                          onClick={() =>
-                            openCertificate(courseId)
-                          }
-                          className="flex w-full items-center justify-between rounded-xl bg-white/10 px-4 py-3 text-sm font-semibold transition hover:bg-purple-600/30"
-                        >
-
-                          <span className="flex items-center gap-2">
-                            <Award size={17} />
-                            {course.name}
-                          </span>
-
-                          <ArrowRight size={16} />
-
-                        </button>
-                      );
-                    })}
+                    )}
 
                   </div>
 
@@ -949,6 +1086,7 @@ export default function Dashboard() {
         </div>
 
       </div>
+
     </main>
   );
 }

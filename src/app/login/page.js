@@ -25,33 +25,60 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
 
+    const cleanEmail = email.trim();
+
+    if (!cleanEmail) {
+      setError("Please enter your email address.");
+      setLoading(false);
+      return;
+    }
+
+    if (!password) {
+      setError("Please enter your password.");
+      setLoading(false);
+      return;
+    }
+
     try {
       const supabase = createClient();
 
       const { data, error: loginError } =
         await supabase.auth.signInWithPassword({
-          email: email.trim(),
+          email: cleanEmail,
           password,
         });
 
       if (loginError) {
-        setError(loginError.message);
+        console.error("SUPABASE LOGIN ERROR:", loginError);
+
+        setError(
+          loginError.message || "Unable to sign in. Please try again."
+        );
+
         setLoading(false);
         return;
       }
 
-      if (!data.user) {
-        setError("Login failed. Please try again.");
+      if (!data?.user) {
+        setError("Login failed. No user account was returned.");
         setLoading(false);
         return;
       }
+
+      const user = data.user;
 
       const fullName =
-        data.user.user_metadata?.full_name || "Student";
+        user.user_metadata?.full_name ||
+        user.user_metadata?.name ||
+        "Student";
 
       const studentId =
-        data.user.user_metadata?.student_id || "N/A";
+        user.user_metadata?.student_id ||
+        "N/A";
 
+      /*
+       * Save SmartLMS login information.
+       */
       localStorage.setItem(
         "smartlms_logged_in",
         "true"
@@ -67,13 +94,22 @@ export default function LoginPage() {
         studentId
       );
 
-      window.location.href = "/dashboard";
+      localStorage.setItem(
+        "smartlms_student_email",
+        user.email || cleanEmail
+      );
+
+      /*
+       * Login successful.
+       */
+      window.location.replace("/dashboard");
 
     } catch (err) {
-      console.error(err);
+      console.error("LOGIN EXCEPTION:", err);
 
       setError(
-        "Something went wrong. Please try again."
+        err?.message ||
+          "Unable to connect to Supabase. Please check your connection and try again."
       );
 
       setLoading(false);
@@ -124,9 +160,9 @@ export default function LoginPage() {
               </h1>
 
               <p className="mt-5 max-w-md leading-7 text-slate-400">
-                Sign in to access your courses, track
-                your progress, complete lessons and earn
-                certificates.
+                Sign in to access your courses,
+                track your progress, complete
+                lessons and earn certificates.
               </p>
 
             </div>
@@ -190,9 +226,12 @@ export default function LoginPage() {
             {/* ERROR */}
 
             {error && (
-              <div className="mt-6 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-600">
+              <div className="mt-6 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-600">
 
-                <AlertCircle size={18} />
+                <AlertCircle
+                  size={18}
+                  className="mt-0.5 shrink-0"
+                />
 
                 <span>{error}</span>
 
@@ -205,6 +244,8 @@ export default function LoginPage() {
               onSubmit={handleLogin}
               className="mt-8 space-y-5"
             >
+
+              {/* EMAIL */}
 
               <div>
 
@@ -226,6 +267,7 @@ export default function LoginPage() {
                     onChange={(e) =>
                       setEmail(e.target.value)
                     }
+                    autoComplete="email"
                     required
                     className="w-full bg-transparent px-3 py-3 text-sm outline-none"
                   />
@@ -233,6 +275,8 @@ export default function LoginPage() {
                 </div>
 
               </div>
+
+              {/* PASSWORD */}
 
               <div>
 
@@ -254,6 +298,7 @@ export default function LoginPage() {
                     onChange={(e) =>
                       setPassword(e.target.value)
                     }
+                    autoComplete="current-password"
                     required
                     className="w-full bg-transparent px-3 py-3 text-sm outline-none"
                   />
@@ -261,6 +306,8 @@ export default function LoginPage() {
                 </div>
 
               </div>
+
+              {/* LOGIN BUTTON */}
 
               <button
                 type="submit"
@@ -279,6 +326,8 @@ export default function LoginPage() {
               </button>
 
             </form>
+
+            {/* REGISTER */}
 
             <div className="mt-8 text-center">
 

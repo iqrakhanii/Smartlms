@@ -21,23 +21,36 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleRegister = async (e) => {
     e.preventDefault();
 
     setError("");
+    setSuccess("");
     setLoading(true);
 
-    if (!fullName.trim()) {
+    const cleanFullName = fullName.trim();
+    const cleanStudentId = studentId.trim();
+    const cleanEmail = email.trim();
+
+    if (!cleanFullName) {
       setError("Please enter your full name.");
       setLoading(false);
       return;
     }
 
-    if (!studentId.trim()) {
+    if (!cleanStudentId) {
       setError("Please enter your student ID.");
+      setLoading(false);
+      return;
+    }
+
+    if (!cleanEmail) {
+      setError("Please enter your email address.");
       setLoading(false);
       return;
     }
@@ -59,40 +72,102 @@ export default function RegisterPage() {
 
       const { data, error: signUpError } =
         await supabase.auth.signUp({
-          email: email.trim(),
+          email: cleanEmail,
           password,
           options: {
             data: {
-              full_name: fullName.trim(),
-              student_id: studentId.trim(),
+              full_name: cleanFullName,
+              student_id: cleanStudentId,
             },
           },
         });
 
       if (signUpError) {
-        setError(signUpError.message);
+        console.error(
+          "SUPABASE REGISTER ERROR:",
+          signUpError
+        );
+
+        setError(
+          signUpError.message ||
+            "Unable to create your account."
+        );
+
         setLoading(false);
         return;
       }
 
-      if (!data.user) {
-        setError("Account could not be created.");
+      /*
+       * Supabase can return a user without an active
+       * session when email confirmation is enabled.
+       */
+      if (!data?.user) {
+        setError(
+          "Account could not be created. Please try again."
+        );
+
         setLoading(false);
         return;
       }
 
+      /*
+       * Save registration information locally.
+       */
       localStorage.setItem(
         "smartlms_registered",
         "true"
       );
 
-      window.location.href = "/login";
+      localStorage.setItem(
+        "smartlms_student_name",
+        cleanFullName
+      );
+
+      localStorage.setItem(
+        "smartlms_student_id",
+        cleanStudentId
+      );
+
+      localStorage.setItem(
+        "smartlms_student_email",
+        cleanEmail
+      );
+
+      /*
+       * If Supabase requires email confirmation,
+       * show a useful message instead of immediately
+       * pretending the user is logged in.
+       */
+      if (!data.session) {
+        setSuccess(
+          "Account created successfully! Please check your email to confirm your account, then sign in."
+        );
+
+        setLoading(false);
+        return;
+      }
+
+      /*
+       * If email confirmation is disabled and a session
+       * was created immediately, go to login.
+       */
+      setSuccess(
+        "Account created successfully! Redirecting to login..."
+      );
+
+      setTimeout(() => {
+        window.location.replace("/login");
+      }, 1000);
 
     } catch (err) {
-      console.error("Registration error:", err);
+      console.error(
+        "REGISTRATION EXCEPTION:",
+        err
+      );
 
       setError(
-        "Something went wrong. Please try again."
+        err?.message ||
+          "Unable to connect to Supabase. Please check your connection and try again."
       );
 
       setLoading(false);
@@ -237,11 +312,29 @@ export default function RegisterPage() {
             {/* ERROR */}
 
             {error && (
-              <div className="mt-6 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-600">
+              <div className="mt-6 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-600">
 
-                <AlertCircle size={18} />
+                <AlertCircle
+                  size={18}
+                  className="mt-0.5 shrink-0"
+                />
 
-                {error}
+                <span>{error}</span>
+
+              </div>
+            )}
+
+            {/* SUCCESS */}
+
+            {success && (
+              <div className="mt-6 flex items-start gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-700">
+
+                <CheckCircle
+                  size={18}
+                  className="mt-0.5 shrink-0"
+                />
+
+                <span>{success}</span>
 
               </div>
             )}
@@ -275,6 +368,7 @@ export default function RegisterPage() {
                     onChange={(e) =>
                       setFullName(e.target.value)
                     }
+                    autoComplete="name"
                     required
                     className="w-full bg-transparent px-3 py-3 text-sm outline-none"
                   />
@@ -335,6 +429,7 @@ export default function RegisterPage() {
                     onChange={(e) =>
                       setEmail(e.target.value)
                     }
+                    autoComplete="email"
                     required
                     className="w-full bg-transparent px-3 py-3 text-sm outline-none"
                   />
@@ -365,6 +460,7 @@ export default function RegisterPage() {
                     onChange={(e) =>
                       setPassword(e.target.value)
                     }
+                    autoComplete="new-password"
                     required
                     className="w-full bg-transparent px-3 py-3 text-sm outline-none"
                   />
@@ -399,6 +495,7 @@ export default function RegisterPage() {
                     onChange={(e) =>
                       setConfirmPassword(e.target.value)
                     }
+                    autoComplete="new-password"
                     required
                     className="w-full bg-transparent px-3 py-3 text-sm outline-none"
                   />
@@ -412,7 +509,7 @@ export default function RegisterPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-purple-600 py-3.5 text-sm font-bold text-white transition hover:bg-purple-700 disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-purple-600 py-3.5 text-sm font-bold text-white transition hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
 
                 {loading
