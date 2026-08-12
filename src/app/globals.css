@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f8f7fc;
+  --foreground: #17131f;
+
+  --primary: #7c3aed;
+  --primary-dark: #6d28d9;
+  --primary-light: #f5f3ff;
+  --dark: #0b0b0f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: #7c3aed;
+  color: white;
+}
+/* ========================================
+   SMART LMS HERO IMAGE ANIMATION
+======================================== */
+
+.hero-slide {
+  opacity: 0;
+  transform: scale(1.05);
+  animation: heroCarousel 15s infinite ease-in-out;
+}
+
+.hero-slide-1 {
+  animation-delay: 0s;
+}
+
+.hero-slide-2 {
+  animation-delay: 5s;
+}
+
+.hero-slide-3 {
+  animation-delay: 10s;
+}
+
+@keyframes heroCarousel {
+  0% {
+    opacity: 0;
+    transform: scale(1.05);
+  }
+
+  8% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  30% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+
+  38% {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
