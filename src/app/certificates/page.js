@@ -15,22 +15,14 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import courseVideos from "@/data/courseVideos";
 
-/* =========================================================
-   COURSE NAMES
-========================================================= */
-
 const courseNames = {
-  "next.js-development": "Next.js Development",
+  "next-js-development": "Next.js Development",
   "artificial-intelligence": "Artificial Intelligence",
   "data-science": "Data Science",
   "react-development": "React Development",
   "machine-learning": "Machine Learning",
   "ui-ux-design": "UI/UX Design",
 };
-
-/* =========================================================
-   COURSE ID FORMATTER
-========================================================= */
 
 function formatCourseName(courseId) {
   if (!courseId) {
@@ -41,15 +33,9 @@ function formatCourseName(courseId) {
     courseNames[courseId] ||
     courseId
       .replaceAll("-", " ")
-      .replace(/\b\w/g, (letter) =>
-        letter.toUpperCase()
-      )
+      .replace(/\b\w/g, (letter) => letter.toUpperCase())
   );
 }
-
-/* =========================================================
-   CERTIFICATE PAGE
-========================================================= */
 
 export default function CertificatePage() {
   const [courseId, setCourseId] = useState("");
@@ -58,90 +44,94 @@ export default function CertificatePage() {
   const [studentName, setStudentName] = useState("");
   const [studentId, setStudentId] = useState("");
 
-  const [completedLessons, setCompletedLessons] =
-    useState([]);
+  const [completedLessons, setCompletedLessons] = useState([]);
+  const [totalLessons, setTotalLessons] = useState(0);
 
-  const [totalLessons, setTotalLessons] =
-    useState(0);
-
-  const [isVerified, setIsVerified] =
-    useState(false);
-
-  const [loading, setLoading] =
-    useState(true);
-
-  const [errorMessage, setErrorMessage] =
-    useState("");
-
-  /* =======================================================
-     LOAD CERTIFICATE
-  ======================================================= */
+  const [isVerified, setIsVerified] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
-    const loadCertificate = async () => {
+    async function loadCertificate() {
       try {
         const supabase = createClient();
 
-        /* -----------------------------------------------
-           AUTHENTICATION
-        ------------------------------------------------ */
+        /*
+         * ==========================================
+         * GET LOGGED-IN USER
+         * ==========================================
+         */
 
         const {
           data: { user },
           error: userError,
         } = await supabase.auth.getUser();
 
-        if (userError || !user) {
+        /*
+         * If Supabase session is not available,
+         * don't immediately create a Vercel 404.
+         *
+         * We also check our existing local login flag.
+         */
+
+        const localLoggedIn =
+          localStorage.getItem("smartlms_logged_in") === "true";
+
+        if ((userError || !user) && !localLoggedIn) {
           window.location.href = "/login";
           return;
         }
 
-        /* -----------------------------------------------
-           COURSE ID
-        ------------------------------------------------ */
+        /*
+         * ==========================================
+         * COURSE ID
+         * ==========================================
+         */
 
-        const savedCourseId =
-          localStorage.getItem(
-            "smartlms_certificate_course"
-          );
+        const savedCourseId = localStorage.getItem(
+          "smartlms_certificate_course"
+        );
 
         if (!savedCourseId) {
-          window.location.href = "/dashboard";
+          setErrorMessage(
+            "No certificate was selected. Please return to the dashboard and choose View Certificate."
+          );
+
+          setLoading(false);
           return;
         }
 
         setCourseId(savedCourseId);
 
-        const formattedName =
-          formatCourseName(savedCourseId);
+        const formattedName = formatCourseName(savedCourseId);
 
         setCourseName(formattedName);
 
-        /* -----------------------------------------------
-           COURSE LESSONS
-        ------------------------------------------------ */
+        /*
+         * ==========================================
+         * COURSE LESSONS
+         * ==========================================
+         */
 
-        const lessons =
-          courseVideos[savedCourseId] || [];
+        const lessons = courseVideos[savedCourseId] || [];
 
-        const lessonCount =
-          lessons.length;
+        const lessonCount = lessons.length;
 
         setTotalLessons(lessonCount);
 
-        /* -----------------------------------------------
-           STUDENT NAME
-        ------------------------------------------------ */
+        /*
+         * ==========================================
+         * STUDENT NAME
+         * ==========================================
+         */
 
         const supabaseName =
-          user.user_metadata?.full_name ||
-          user.user_metadata?.name ||
+          user?.user_metadata?.full_name ||
+          user?.user_metadata?.name ||
           "";
 
         const localStorageName =
-          localStorage.getItem(
-            "smartlms_student_name"
-          ) || "";
+          localStorage.getItem("smartlms_student_name") || "";
 
         const finalStudentName =
           supabaseName ||
@@ -150,77 +140,65 @@ export default function CertificatePage() {
 
         setStudentName(finalStudentName);
 
-        /* -----------------------------------------------
-           STUDENT ID
-        ------------------------------------------------ */
+        /*
+         * ==========================================
+         * STUDENT ID
+         * ==========================================
+         */
 
         const supabaseStudentId =
-          user.user_metadata?.student_id ||
-          user.user_metadata?.studentId ||
+          user?.user_metadata?.student_id ||
+          user?.user_metadata?.studentId ||
           "";
 
         const localStorageStudentId =
-          localStorage.getItem(
-            "smartlms_student_id"
-          ) || "";
-
-        /*
-         * If your registration system does not have a
-         * student_id yet, use the Supabase user's ID.
-         *
-         * This guarantees every certificate has an ID.
-         */
+          localStorage.getItem("smartlms_student_id") || "";
 
         const finalStudentId =
           supabaseStudentId ||
           localStorageStudentId ||
-          user.id ||
+          user?.id ||
           "N/A";
 
         setStudentId(finalStudentId);
 
-        /* -----------------------------------------------
-           LOAD COMPLETED LESSONS
-        ------------------------------------------------ */
+        /*
+         * ==========================================
+         * LOAD LOCAL PROGRESS
+         * ==========================================
+         */
 
         let completed = [];
 
         /*
-         * KEY USED BY LEARN PAGE
-         *
-         * smartlms_progress_USER_ID_COURSE_ID
+         * New progress format
          */
 
-        const userProgressKey =
-          `smartlms_progress_${user.id}_${savedCourseId}`;
+        if (user?.id) {
+          const userProgressKey =
+            `smartlms_progress_${user.id}_${savedCourseId}`;
 
-        const userProgress =
-          localStorage.getItem(
-            userProgressKey
-          );
+          const userProgress =
+            localStorage.getItem(userProgressKey);
 
-        if (userProgress) {
-          try {
-            const parsed =
-              JSON.parse(userProgress);
+          if (userProgress) {
+            try {
+              const parsed = JSON.parse(userProgress);
 
-            if (Array.isArray(parsed)) {
-              completed = parsed;
+              if (Array.isArray(parsed)) {
+                completed = parsed;
+              }
+            } catch (error) {
+              console.error(
+                "USER PROGRESS PARSE ERROR:",
+                error
+              );
             }
-          } catch (error) {
-            console.error(
-              "USER PROGRESS PARSE ERROR:",
-              error
-            );
           }
         }
 
         /*
-         * FALLBACK KEY
-         *
-         * This is the older dashboard format:
-         *
-         * smartlms_progress_COURSE_ID
+         * Old progress format
          */
 
         if (completed.length === 0) {
@@ -228,17 +206,19 @@ export default function CertificatePage() {
             `smartlms_progress_${savedCourseId}`;
 
           const oldProgress =
-            localStorage.getItem(
-              oldProgressKey
-            );
+            localStorage.getItem(oldProgressKey);
 
           if (oldProgress) {
             try {
-              const parsed =
-                JSON.parse(oldProgress);
+              const parsed = JSON.parse(oldProgress);
 
               if (Array.isArray(parsed)) {
                 completed = parsed;
+              } else if (
+                parsed &&
+                Array.isArray(parsed.completedLessons)
+              ) {
+                completed = parsed.completedLessons;
               }
             } catch (error) {
               console.error(
@@ -249,85 +229,69 @@ export default function CertificatePage() {
           }
         }
 
-        /* -----------------------------------------------
-           ONLY KEEP VALID LESSON IDS
-        ------------------------------------------------ */
+        /*
+         * ==========================================
+         * VALID LESSON IDS
+         * ==========================================
+         */
 
-        const validCompletedLessons =
-          completed.filter((lessonId) =>
+        const validCompletedLessons = completed
+          .map((lessonId) => Number(lessonId))
+          .filter((lessonId) =>
             lessons.some(
-              (lesson) =>
-                lesson.id === lessonId
+              (lesson) => Number(lesson.id) === lessonId
             )
           );
 
-        setCompletedLessons(
-          validCompletedLessons
-        );
+        setCompletedLessons(validCompletedLessons);
 
-        /* -----------------------------------------------
-           CHECK SUPABASE PROGRESS
-        ------------------------------------------------ */
+        /*
+         * ==========================================
+         * CHECK SUPABASE PROGRESS
+         * ==========================================
+         */
 
         let supabaseProgress = 0;
 
-        try {
-          const {
-            data: enrollment,
-            error: enrollmentError,
-          } = await supabase
-            .from("enrollments")
-            .select("progress")
-            .eq(
-              "user_id",
-              user.id
-            )
-            .eq(
-              "course_id",
-              savedCourseId
-            )
-            .maybeSingle();
+        if (user?.id) {
+          try {
+            const {
+              data: enrollment,
+              error: enrollmentError,
+            } = await supabase
+              .from("enrollments")
+              .select("progress")
+              .eq("user_id", user.id)
+              .eq("course_id", savedCourseId)
+              .maybeSingle();
 
-          if (
-            !enrollmentError &&
-            enrollment
-          ) {
-            supabaseProgress =
-              Number(
-                enrollment.progress
-              ) || 0;
+            if (!enrollmentError && enrollment) {
+              supabaseProgress =
+                Number(enrollment.progress) || 0;
+            }
+          } catch (error) {
+            console.error(
+              "ENROLLMENT CHECK ERROR:",
+              error
+            );
           }
-        } catch (error) {
-          console.error(
-            "ENROLLMENT CHECK ERROR:",
-            error
-          );
         }
 
-        /* -----------------------------------------------
-           FINAL COMPLETION CHECK
-        ------------------------------------------------ */
+        /*
+         * ==========================================
+         * COMPLETION CHECK
+         * ==========================================
+         */
 
         const localCompleted =
           validCompletedLessons.length;
 
         const localIsComplete =
           lessonCount > 0 &&
-          localCompleted >=
-            lessonCount;
+          localCompleted >= lessonCount;
 
         const supabaseIsComplete =
           supabaseProgress >= 100;
-
-        /*
-         * Certificate is verified if either:
-         *
-         * 1. All lessons are locally completed
-         *
-         * OR
-         *
-         * 2. Supabase says progress is 100%.
-         */
 
         const verified =
           localIsComplete ||
@@ -344,9 +308,11 @@ export default function CertificatePage() {
           return;
         }
 
-        /* -----------------------------------------------
-           VERIFIED
-        ------------------------------------------------ */
+        /*
+         * ==========================================
+         * CERTIFICATE VERIFIED
+         * ==========================================
+         */
 
         setIsVerified(true);
         setLoading(false);
@@ -363,25 +329,24 @@ export default function CertificatePage() {
 
         setLoading(false);
       }
-    };
+    }
 
     loadCertificate();
   }, []);
 
-  /* =======================================================
-     LOADING SCREEN
-  ======================================================= */
+  /*
+   * ==========================================
+   * LOADING
+   * ==========================================
+   */
 
   if (loading) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#f8f7fc] px-4">
-
         <div className="text-center">
 
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-purple-600 text-white shadow-lg shadow-purple-200">
-
             <Award size={30} />
-
           </div>
 
           <p className="mt-5 text-lg font-bold text-slate-800">
@@ -393,14 +358,15 @@ export default function CertificatePage() {
           </p>
 
         </div>
-
       </main>
     );
   }
 
-  /* =======================================================
-     NOT VERIFIED
-  ======================================================= */
+  /*
+   * ==========================================
+   * NOT VERIFIED
+   * ==========================================
+   */
 
   if (!isVerified) {
     return (
@@ -409,9 +375,7 @@ export default function CertificatePage() {
         <div className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-xl">
 
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-50 text-amber-500">
-
             <ShieldCheck size={30} />
-
           </div>
 
           <h1 className="mt-6 text-2xl font-black text-slate-900">
@@ -435,7 +399,6 @@ export default function CertificatePage() {
           </Link>
 
           <div className="mt-3">
-
             <Link
               href="/dashboard"
               className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
@@ -443,7 +406,6 @@ export default function CertificatePage() {
               <ArrowLeft size={17} />
               Back to Dashboard
             </Link>
-
           </div>
 
         </div>
@@ -452,16 +414,16 @@ export default function CertificatePage() {
     );
   }
 
-  /* =======================================================
-     CERTIFICATE
-  ======================================================= */
+  /*
+   * ==========================================
+   * CERTIFICATE
+   * ==========================================
+   */
 
   return (
     <main className="min-h-screen bg-[#f8f7fc] px-4 py-8">
 
-      {/* =================================================
-          TOP BAR
-      ================================================= */}
+      {/* TOP BAR */}
 
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
 
@@ -484,15 +446,11 @@ export default function CertificatePage() {
 
       </div>
 
-      {/* =================================================
-          CERTIFICATE
-      ================================================= */}
+      {/* CERTIFICATE */}
 
       <div className="mx-auto mt-8 max-w-5xl">
 
         <div className="relative overflow-hidden rounded-3xl border-8 border-purple-100 bg-white p-8 shadow-2xl md:p-14">
-
-          {/* DECORATIVE CIRCLES */}
 
           <div className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full bg-purple-100/60" />
 
@@ -502,14 +460,10 @@ export default function CertificatePage() {
 
           <div className="relative text-center">
 
-            {/* =================================================
-                LOGO
-            ================================================= */}
+            {/* LOGO */}
 
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-purple-600 text-white shadow-lg shadow-purple-200">
-
               <BookOpen size={38} />
-
             </div>
 
             <p className="mt-6 text-sm font-black uppercase tracking-[0.3em] text-purple-600">
@@ -520,9 +474,7 @@ export default function CertificatePage() {
               Learning Platform
             </p>
 
-            {/* =================================================
-                TITLE
-            ================================================= */}
+            {/* TITLE */}
 
             <h1 className="mt-6 text-4xl font-black tracking-tight text-slate-900 md:text-5xl">
               Certificate of Completion
@@ -534,17 +486,11 @@ export default function CertificatePage() {
               This certificate is proudly presented to
             </p>
 
-            {/* =================================================
-                STUDENT NAME
-            ================================================= */}
+            {/* STUDENT */}
 
             <h2 className="mt-4 text-4xl font-black text-slate-900 md:text-5xl">
               {studentName}
             </h2>
-
-            {/* =================================================
-                STUDENT ID
-            ================================================= */}
 
             <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-slate-50 px-4 py-2">
 
@@ -558,20 +504,12 @@ export default function CertificatePage() {
 
             </div>
 
-            {/* =================================================
-                COMPLETION MESSAGE
-            ================================================= */}
-
             <p className="mx-auto mt-8 max-w-2xl text-lg leading-8 text-slate-600">
-
               for successfully completing all lessons and
               requirements of the course
-
             </p>
 
-            {/* =================================================
-                COURSE NAME
-            ================================================= */}
+            {/* COURSE */}
 
             <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-purple-100 bg-purple-50 px-6 py-7">
 
@@ -594,9 +532,7 @@ export default function CertificatePage() {
 
             </div>
 
-            {/* =================================================
-                VERIFIED MESSAGE
-            ================================================= */}
+            {/* VERIFIED */}
 
             <div className="mx-auto mt-8 flex max-w-2xl items-center justify-center gap-2 rounded-xl bg-emerald-50 px-5 py-3">
 
@@ -611,14 +547,11 @@ export default function CertificatePage() {
 
             </div>
 
-            {/* =================================================
-                COURSE DETAILS
-            ================================================= */}
+            {/* DETAILS */}
 
             <div className="mt-10 grid gap-5 border-y border-slate-100 py-7 sm:grid-cols-3">
 
               <div>
-
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
                   Platform
                 </p>
@@ -626,11 +559,9 @@ export default function CertificatePage() {
                 <p className="mt-1 font-bold text-slate-800">
                   SmartLMS
                 </p>
-
               </div>
 
               <div>
-
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
                   Course
                 </p>
@@ -638,80 +569,59 @@ export default function CertificatePage() {
                 <p className="mt-1 font-bold text-slate-800">
                   {courseName}
                 </p>
-
               </div>
 
               <div>
-
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
                   Lessons Completed
                 </p>
 
                 <p className="mt-1 font-bold text-slate-800">
-                  {totalLessons} / {totalLessons}
+                  {completedLessons.length} / {totalLessons}
                 </p>
-
               </div>
 
             </div>
 
-            {/* =================================================
-                SIGNATURES
-            ================================================= */}
+            {/* SIGNATURES */}
 
             <div className="mt-12 grid gap-10 md:grid-cols-2">
 
               <div>
-
                 <div className="mx-auto max-w-xs border-b border-slate-300 pb-2">
-
                   <p className="font-bold text-slate-800">
                     SmartLMS
                   </p>
-
                 </div>
 
                 <p className="mt-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
                   Learning Platform
                 </p>
-
               </div>
 
               <div>
-
                 <div className="mx-auto max-w-xs border-b border-slate-300 pb-2">
-
                   <p className="font-bold text-slate-800">
                     {studentName}
                   </p>
-
                 </div>
 
                 <p className="mt-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
                   Student
                 </p>
-
               </div>
 
             </div>
 
-            {/* =================================================
-                AWARD ICON
-            ================================================= */}
+            {/* AWARD */}
 
             <div className="mt-12 flex justify-center">
 
               <div className="flex h-16 w-16 items-center justify-center rounded-full border-4 border-purple-100 bg-purple-50 text-purple-600">
-
                 <Award size={34} />
-
               </div>
 
             </div>
-
-            {/* =================================================
-                FOOTER
-            ================================================= */}
 
             <p className="mt-6 text-xs text-slate-400">
               This certificate confirms successful completion
@@ -724,9 +634,7 @@ export default function CertificatePage() {
 
       </div>
 
-      {/* =================================================
-          PRINT STYLES
-      ================================================= */}
+      {/* PRINT */}
 
       <style jsx global>{`
         @media print {

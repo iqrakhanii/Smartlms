@@ -123,61 +123,68 @@ const courseVideos = {
     },
   ],
 
-"machine-learning": [
-  {
-    id: 1,
-    title: "Introduction to Machine Learning",
-    videoId: "GwIo3gDZCVQ",
-  },
-  {
-    id: 2,
-    title: "Supervised Learning",
-    videoId: "7eh4d6sabA0",
-  },
-  {
-    id: 3,
-    title: "Unsupervised Learning",
-    videoId: "D6gtZrsYi6c",
-  },
-  {
-    id: 4,
-    title: "Machine Learning Model Training",
-    videoId: "JcI5Vnw0b2c",
-  },
-  {
-    id: 5,
-    title: "Machine Learning Project",
-    videoId: "i_LwzRVP7bg",
-  },
-],
+  // =====================================================
+  // MACHINE LEARNING
+  // =====================================================
+  "machine-learning": [
+    {
+      id: 1,
+      title: "Introduction to Machine Learning",
+      videoId: "GwIo3gDZCVQ",
+    },
+    {
+      id: 2,
+      title: "Supervised Learning",
+      videoId: "7eh4d6sabA0",
+    },
+    {
+      id: 3,
+      title: "Unsupervised Learning",
+      videoId: "D6gtZrsYi6c",
+    },
+    {
+      id: 4,
+      title: "Machine Learning Model Training",
+      videoId: "JcI5Vnw0b2c",
+    },
+    {
+      id: 5,
+      title: "Machine Learning Project",
+      videoId: "i_LwzRVP7bg",
+    },
+  ],
 
- "ui-ux-design": [
-  {
-    id: 1,
-    title: "Introduction to UI/UX Design",
-    videoId: "c9Wg6Cb_YlU",
-  },
-  {
-    id: 2,
-    title: "User Research",
-    videoId: "Ovj4hFxko7c",
-  },
-  {
-    id: 3,
-    title: "Wireframing",
-    videoId: "68w2VwalD5w",
-  },
-  {
-    id: 4,
-    title: "Prototyping in Figma",
-    videoId: "FTFaQWZBqQ8",
-  },
-  {
-    id: 5,
-    title: "Complete UI/UX Design Project",
-    videoId: "zlr46lhDaso",
-  },
-],
+  // =====================================================
+  // UI/UX DESIGN
+  // =====================================================
+  "ui-ux-design": [
+    {
+      id: 1,
+      title: "Introduction to UI/UX Design",
+      videoId: "c9Wg6Cb_YlU",
+    },
+    {
+      id: 2,
+      title: "User Research",
+      videoId: "Ovj4hFxko7c",
+    },
+    {
+      id: 3,
+      title: "Wireframing",
+      videoId: "68w2VwalD5w",
+    },
+    {
+      id: 4,
+      title: "Prototyping in Figma",
+      videoId: "FTFaQWZBqQ8",
+    },
+    {
+      id: 5,
+      title: "Complete UI/UX Design Project",
+      videoId: "zlr46lhDaso",
+    },
+  ],
+
   // =====================================================
   // PYTHON
   // =====================================================
