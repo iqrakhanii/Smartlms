@@ -88,22 +88,15 @@ export default function Dashboard() {
 
   useEffect(() => {
     const checkLogin = () => {
-      const loggedIn = localStorage.getItem(
-        "smartlms_logged_in"
-      );
+      const loggedIn = localStorage.getItem("smartlms_logged_in");
 
       if (loggedIn !== "true") {
         router.replace("/login");
         return;
       }
 
-      const savedName = localStorage.getItem(
-        "smartlms_student_name"
-      );
-
-      const savedEmail = localStorage.getItem(
-        "smartlms_student_email"
-      );
+      const savedName = localStorage.getItem("smartlms_student_name");
+      const savedEmail = localStorage.getItem("smartlms_student_email");
 
       setUserName(savedName || "Student");
       setUserEmail(savedEmail || "");
@@ -115,7 +108,7 @@ export default function Dashboard() {
   }, [router]);
 
   // =====================================================
-  // LOAD PROGRESS
+  // LOAD COURSE PROGRESS
   // =====================================================
 
   useEffect(() => {
@@ -128,11 +121,9 @@ export default function Dashboard() {
       courses.forEach((course) => {
         const courseId = getCourseId(course.name);
 
-        const storageKey =
-          `smartlms_progress_${courseId}`;
+        const storageKey = `smartlms_progress_${courseId}`;
 
-        const savedProgress =
-          localStorage.getItem(storageKey);
+        const savedProgress = localStorage.getItem(storageKey);
 
         let completedLessons = [];
 
@@ -146,22 +137,16 @@ export default function Dashboard() {
               parsed &&
               Array.isArray(parsed.completedLessons)
             ) {
-              completedLessons =
-                parsed.completedLessons;
+              completedLessons = parsed.completedLessons;
             }
           } catch (error) {
-            console.error(
-              "PROGRESS LOAD ERROR:",
-              error
-            );
+            console.error("PROGRESS LOAD ERROR:", error);
           }
         }
 
         completedLessons = [
           ...new Set(
-            completedLessons.map((lesson) =>
-              Number(lesson)
-            )
+            completedLessons.map((lesson) => Number(lesson))
           ),
         ].filter(
           (lesson) =>
@@ -170,15 +155,12 @@ export default function Dashboard() {
             lesson <= course.totalLessons
         );
 
-        const completedCount =
-          completedLessons.length;
+        const completedCount = completedLessons.length;
 
         const progress = Math.min(
           100,
           Math.round(
-            (completedCount /
-              course.totalLessons) *
-              100
+            (completedCount / course.totalLessons) * 100
           )
         );
 
@@ -188,10 +170,7 @@ export default function Dashboard() {
           progress,
         };
 
-        if (
-          completedCount >=
-          course.totalLessons
-        ) {
+        if (completedCount >= course.totalLessons) {
           finishedCourses.push(courseId);
         }
       });
@@ -207,15 +186,9 @@ export default function Dashboard() {
       loadProgress
     );
 
-    window.addEventListener(
-      "focus",
-      loadProgress
-    );
+    window.addEventListener("focus", loadProgress);
 
-    window.addEventListener(
-      "storage",
-      loadProgress
-    );
+    window.addEventListener("storage", loadProgress);
 
     return () => {
       window.removeEventListener(
@@ -223,15 +196,9 @@ export default function Dashboard() {
         loadProgress
       );
 
-      window.removeEventListener(
-        "focus",
-        loadProgress
-      );
+      window.removeEventListener("focus", loadProgress);
 
-      window.removeEventListener(
-        "storage",
-        loadProgress
-      );
+      window.removeEventListener("storage", loadProgress);
     };
   }, [authChecked]);
 
@@ -247,31 +214,14 @@ export default function Dashboard() {
         scope: "local",
       });
     } catch (error) {
-      console.error(
-        "SUPABASE LOGOUT ERROR:",
-        error
-      );
+      console.error("SUPABASE LOGOUT ERROR:", error);
     }
 
-    localStorage.removeItem(
-      "smartlms_logged_in"
-    );
-
-    localStorage.removeItem(
-      "smartlms_student_name"
-    );
-
-    localStorage.removeItem(
-      "smartlms_student_id"
-    );
-
-    localStorage.removeItem(
-      "smartlms_student_email"
-    );
-
-    localStorage.removeItem(
-      "smartlms_certificate_course"
-    );
+    localStorage.removeItem("smartlms_logged_in");
+    localStorage.removeItem("smartlms_student_name");
+    localStorage.removeItem("smartlms_student_id");
+    localStorage.removeItem("smartlms_student_email");
+    localStorage.removeItem("smartlms_certificate_course");
 
     router.replace("/login");
   };
@@ -283,17 +233,21 @@ export default function Dashboard() {
   const openCertificate = (courseId) => {
     if (!courseId) return;
 
-    // Save selected certificate
+    // Save course for certificate page
     localStorage.setItem(
       "smartlms_certificate_course",
       courseId
     );
 
-    // Go to certificate page
+    // IMPORTANT:
+    // Your route is:
+    // src/app/certificates/page.js
+    //
+    // Therefore the URL is:
+    // /certificates
+
     router.push(
-      `/certificates?course=${encodeURIComponent(
-        courseId
-      )}`
+      `/certificates?course=${encodeURIComponent(courseId)}`
     );
   };
 
@@ -317,26 +271,26 @@ export default function Dashboard() {
     );
   }
 
+  // =====================================================
+  // DASHBOARD DATA
+  // =====================================================
+
   const userInitial =
-    userName.charAt(0).toUpperCase();
+    userName?.charAt(0)?.toUpperCase() || "S";
 
   const enrolledCount = courses.length;
 
-  const completedCount =
-    completedCourses.length;
+  const completedCount = completedCourses.length;
 
-  const certificateCount =
-    completedCourses.length;
+  const certificateCount = completedCourses.length;
 
   const totalProgress = courses.reduce(
     (total, course) => {
-      const courseId =
-        getCourseId(course.name);
+      const courseId = getCourseId(course.name);
 
       return (
         total +
-        (courseProgress[courseId]?.progress ||
-          0)
+        (courseProgress[courseId]?.progress || 0)
       );
     },
     0
@@ -344,9 +298,7 @@ export default function Dashboard() {
 
   const averageProgress =
     courses.length > 0
-      ? Math.round(
-          totalProgress / courses.length
-        )
+      ? Math.round(totalProgress / courses.length)
       : 0;
 
   const stats = [
@@ -384,11 +336,17 @@ export default function Dashboard() {
     },
   ];
 
+  // =====================================================
+  // UI
+  // =====================================================
+
   return (
     <main className="min-h-screen bg-[#f7f5ff]">
       <div className="flex min-h-screen">
 
-        {/* SIDEBAR */}
+        {/* =================================================
+            SIDEBAR
+        ================================================= */}
 
         <aside className="hidden w-64 flex-col bg-[#0b0b0f] text-white lg:flex">
 
@@ -414,29 +372,32 @@ export default function Dashboard() {
               Main Menu
             </p>
 
-            <a
-              href="/dashboard"
-              className="flex items-center gap-3 rounded-xl bg-purple-600 px-4 py-3 font-medium"
+            <button
+              type="button"
+              onClick={() => router.push("/dashboard")}
+              className="flex w-full items-center gap-3 rounded-xl bg-purple-600 px-4 py-3 font-medium"
             >
               <LayoutDashboard size={19} />
               Dashboard
-            </a>
+            </button>
 
-            <a
-              href="/courses"
-              className="mt-2 flex items-center gap-3 rounded-xl px-4 py-3 text-slate-300 transition hover:bg-white/10 hover:text-white"
+            <button
+              type="button"
+              onClick={() => router.push("/courses")}
+              className="mt-2 flex w-full items-center gap-3 rounded-xl px-4 py-3 text-slate-300 transition hover:bg-white/10 hover:text-white"
             >
               <BookOpen size={19} />
               My Courses
-            </a>
+            </button>
 
-            <a
-              href="/courses"
-              className="mt-2 flex items-center gap-3 rounded-xl px-4 py-3 text-slate-300 transition hover:bg-white/10 hover:text-white"
+            <button
+              type="button"
+              onClick={() => router.push("/courses")}
+              className="mt-2 flex w-full items-center gap-3 rounded-xl px-4 py-3 text-slate-300 transition hover:bg-white/10 hover:text-white"
             >
               <PlayCircle size={19} />
               Explore Courses
-            </a>
+            </button>
 
             <div className="my-6 border-t border-white/10" />
 
@@ -444,13 +405,20 @@ export default function Dashboard() {
               Progress
             </p>
 
-            <a
-              href="#progress"
-              className="flex items-center gap-3 rounded-xl px-4 py-3 text-slate-300 transition hover:bg-white/10 hover:text-white"
+            <button
+              type="button"
+              onClick={() =>
+                document
+                  .getElementById("progress")
+                  ?.scrollIntoView({
+                    behavior: "smooth",
+                  })
+              }
+              className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-slate-300 transition hover:bg-white/10 hover:text-white"
             >
               <BarChart3 size={19} />
               Analytics
-            </a>
+            </button>
 
             <button
               type="button"
@@ -466,6 +434,7 @@ export default function Dashboard() {
               <Award size={19} />
               Certificates
             </button>
+
           </nav>
 
           <div className="border-t border-white/10 p-5">
@@ -487,19 +456,25 @@ export default function Dashboard() {
                 </p>
 
               </div>
+
             </div>
 
             <button
               onClick={handleLogout}
+              type="button"
               className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-slate-300 transition hover:border-purple-500 hover:bg-purple-500/10 hover:text-purple-300"
             >
               <LogOut size={17} />
               Logout
             </button>
+
           </div>
+
         </aside>
 
-        {/* MAIN */}
+        {/* =================================================
+            MAIN CONTENT
+        ================================================= */}
 
         <div className="flex-1">
 
@@ -520,6 +495,7 @@ export default function Dashboard() {
             <div className="flex items-center gap-4">
 
               <div className="hidden items-center rounded-xl bg-purple-50 px-3 py-2 md:flex">
+
                 <Search
                   size={18}
                   className="text-purple-400"
@@ -530,6 +506,7 @@ export default function Dashboard() {
                   placeholder="Search..."
                   className="ml-2 w-32 bg-transparent text-sm outline-none"
                 />
+
               </div>
 
               <button
@@ -537,6 +514,7 @@ export default function Dashboard() {
                 className="relative rounded-xl p-2.5 text-slate-500 transition hover:bg-purple-50 hover:text-purple-600"
               >
                 <Bell size={20} />
+
                 <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-purple-600" />
               </button>
 
@@ -554,11 +532,14 @@ export default function Dashboard() {
               </button>
 
             </div>
+
           </header>
 
           <div className="mx-auto max-w-7xl p-6 lg:p-10">
 
-            {/* WELCOME */}
+            {/* =================================================
+                WELCOME
+            ================================================= */}
 
             <section className="relative overflow-hidden rounded-3xl bg-[#0b0b0f] p-8 text-white shadow-xl">
 
@@ -577,22 +558,26 @@ export default function Dashboard() {
                   to earn your course certificate.
                 </p>
 
-                <a
-                  href="/courses"
+                <button
+                  type="button"
+                  onClick={() => router.push("/courses")}
                   className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 font-semibold text-slate-900 transition hover:bg-purple-50 hover:text-purple-700"
                 >
                   Explore Courses
                   <ArrowRight size={18} />
-                </a>
+                </button>
 
               </div>
 
               <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-purple-600/30 blur-3xl" />
+
               <div className="absolute -bottom-32 right-20 h-72 w-72 rounded-full bg-purple-400/20 blur-3xl" />
 
             </section>
 
-            {/* STATISTICS */}
+            {/* =================================================
+                STATISTICS
+            ================================================= */}
 
             <section className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
 
@@ -631,7 +616,9 @@ export default function Dashboard() {
 
             </section>
 
-            {/* CONTINUE LEARNING */}
+            {/* =================================================
+                CONTINUE LEARNING
+            ================================================= */}
 
             <section
               id="progress"
@@ -641,6 +628,7 @@ export default function Dashboard() {
               <div className="flex items-end justify-between">
 
                 <div>
+
                   <p className="text-sm font-semibold uppercase tracking-wide text-purple-600">
                     My Learning
                   </p>
@@ -652,15 +640,17 @@ export default function Dashboard() {
                   <p className="mt-2 text-sm text-slate-500">
                     Pick up where you left off.
                   </p>
+
                 </div>
 
-                <a
-                  href="/courses"
+                <button
+                  type="button"
+                  onClick={() => router.push("/courses")}
                   className="hidden items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-white hover:text-purple-600 sm:flex"
                 >
                   View all courses
                   <ArrowRight size={16} />
-                </a>
+                </button>
 
               </div>
 
@@ -783,9 +773,7 @@ export default function Dashboard() {
                               <button
                                 type="button"
                                 onClick={() =>
-                                  openCertificate(
-                                    courseId
-                                  )
+                                  openCertificate(courseId)
                                 }
                                 className="flex items-center justify-center gap-2 rounded-xl bg-purple-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-purple-700"
                               >
@@ -796,37 +784,50 @@ export default function Dashboard() {
 
                             ) : (
 
-                              <a
-                                href={`/learn/${courseId}`}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  router.push(
+                                    `/learn/${courseId}`
+                                  )
+                                }
                                 className="flex items-center justify-center gap-2 rounded-xl bg-[#0b0b0f] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-purple-600"
                               >
                                 <PlayCircle size={18} />
                                 Continue Learning
                                 <ArrowRight size={16} />
-                              </a>
+                              </button>
 
                             )}
 
                           </div>
 
                         </div>
+
                       </div>
+
                     </div>
                   );
                 })}
 
               </div>
+
             </section>
 
-            {/* RECENT ACTIVITY + CERTIFICATES */}
+            {/* =================================================
+                RECENT ACTIVITY + CERTIFICATES
+            ================================================= */}
 
             <section className="mt-10 grid gap-6 lg:grid-cols-3">
+
+              {/* RECENT ACTIVITY */}
 
               <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
 
                 <div className="flex items-center justify-between">
 
                   <div>
+
                     <p className="text-sm font-semibold text-purple-600">
                       Timeline
                     </p>
@@ -834,6 +835,7 @@ export default function Dashboard() {
                     <h2 className="mt-1 text-xl font-bold text-slate-900">
                       Recent Activity
                     </h2>
+
                   </div>
 
                   <Clock
@@ -875,9 +877,8 @@ export default function Dashboard() {
                           const completedCourse =
                             courses.find(
                               (course) =>
-                                getCourseId(
-                                  course.name
-                                ) === courseId
+                                getCourseId(course.name) ===
+                                courseId
                             );
 
                           if (!completedCourse) {
@@ -911,9 +912,7 @@ export default function Dashboard() {
                               <button
                                 type="button"
                                 onClick={() =>
-                                  openCertificate(
-                                    courseId
-                                  )
+                                  openCertificate(courseId)
                                 }
                                 className="rounded-lg px-3 py-2 text-xs font-semibold text-purple-600 hover:bg-purple-50"
                               >
@@ -929,6 +928,7 @@ export default function Dashboard() {
                   )}
 
                 </div>
+
               </div>
 
               {/* CERTIFICATES */}
@@ -958,13 +958,9 @@ export default function Dashboard() {
                   {certificateCount === 0
                     ? "Complete all lessons of a course to earn your first course certificate."
                     : `You have successfully completed ${certificateCount} course${
-                        certificateCount > 1
-                          ? "s"
-                          : ""
+                        certificateCount > 1 ? "s" : ""
                       } and earned ${certificateCount} certificate${
-                        certificateCount > 1
-                          ? "s"
-                          : ""
+                        certificateCount > 1 ? "s" : ""
                       }.`}
                 </p>
 
@@ -978,9 +974,8 @@ export default function Dashboard() {
                         const course =
                           courses.find(
                             (item) =>
-                              getCourseId(
-                                item.name
-                              ) === courseId
+                              getCourseId(item.name) ===
+                              courseId
                           );
 
                         if (!course) {
@@ -992,9 +987,7 @@ export default function Dashboard() {
                             key={courseId}
                             type="button"
                             onClick={() =>
-                              openCertificate(
-                                courseId
-                              )
+                              openCertificate(courseId)
                             }
                             className="flex w-full items-center justify-between rounded-xl bg-white/10 px-4 py-3 text-sm font-semibold transition hover:bg-purple-600/30"
                           >
@@ -1015,13 +1008,14 @@ export default function Dashboard() {
 
                 ) : (
 
-                  <a
-                    href="/courses"
+                  <button
+                    type="button"
+                    onClick={() => router.push("/courses")}
                     className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-purple-700 transition hover:bg-purple-50"
                   >
                     Start Learning
                     <ArrowRight size={16} />
-                  </a>
+                  </button>
 
                 )}
 
@@ -1030,7 +1024,9 @@ export default function Dashboard() {
             </section>
 
           </div>
+
         </div>
+
       </div>
     </main>
   );
