@@ -2,7 +2,7 @@
 
 SmartLMS is a Learning Management System built with Next.js.
 
-## 🚀 Live Deployments
+##  Live Deployments
 
 ### Assignment 1 — Vercel
 
@@ -12,7 +12,7 @@ SmartLMS is a Learning Management System built with Next.js.
 
 [Open SmartLMS - Assignment 2](http://23.101.236.232:3000)
 
-## 📂 Source Code
+##  Source Code
 
 [GitHub Repository](https://github.com/iqrakhanii/Smartlms)
 
