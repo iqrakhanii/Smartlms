@@ -4,19 +4,19 @@ SmartLMS is a Learning Management System built with Next.js.
 
 ##  Live Deployments
 
-### Assignment 1 — Vercel
+###  Vercel
 
-[Open SmartLMS - Assignment 1](https://smartlms-eight.vercel.app)
+[Open SmartLMS ](https://smartlms-eight.vercel.app)
 
-### Assignment 2 — Microsoft Azure
+### Microsoft Azure
 
-[Open SmartLMS - Assignment 2](http://23.101.236.232:3000)
+[Open SmartLMS ](http://23.101.236.232:3000)
 
 ##  Source Code
 
 [GitHub Repository](https://github.com/iqrakhanii/Smartlms)
 
-## 💻 Getting Started
+##  Getting Started
 
 First, install the dependencies:
 
